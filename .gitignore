@@ -1,0 +1,28 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# datasets and images (CORD-v2 is downloaded from Hugging Face)
+data/raw/
+data/cache/
+*.parquet
+*.arrow
+*.png
+*.jpg
+*.jpeg
+
+# model weights: never committed
+adapters/
+checkpoints/
+outputs/
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# logs
+logs/
+*.log
+.gradio/
