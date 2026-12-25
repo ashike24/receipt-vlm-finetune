@@ -6,8 +6,9 @@ import json
 from collections import Counter
 
 import numpy as np
+from datasets import load_dataset
 
-from src.data import DATA_DIR, SEED, load_split
+from src.data import DATA_DIR, DATASET, SEED, load_split
 from src.predict import SYSTEMS, read_jsonl
 from src.schema import FIELDS, dump, norm_amount, norm_items, parse_json
 
@@ -76,6 +77,23 @@ def summarise(scores):
     return out, scaling
 
 
+def ocr_llm_total_errors(gold, preds, scores):
+    """Why OCR + LLM gets totals wrong: did OCR miss the total, or did the LLM pick another amount?"""
+    raw = load_dataset(DATASET, split="test")["ground_truth"]
+    out = {"wrong_totals": 0, "right_total_was_in_ocr_text": 0, "returned_the_amount_paid": 0}
+    for i, g in enumerate(gold):
+        total = norm_amount(g["total"])
+        if total is None or scores["ocr-llm"][i, 1]:
+            continue
+        paid = json.loads(raw[i])["gt_parse"]["total"]
+        paid = {norm_amount(paid.get(k)) for k in ("cashprice", "creditcardprice", "emoneyprice")} - {None}
+        answer = parse_json(preds["ocr-llm"][i]["raw"]) or {}
+        out["wrong_totals"] += 1
+        out["right_total_was_in_ocr_text"] += total in map(norm_amount, preds["ocr-llm"][i]["ocr_text"].split())
+        out["returned_the_amount_paid"] += norm_amount(answer.get("total")) in paid
+    return out
+
+
 def pct(x):
     return f"{100 * x:.1f}"
 
@@ -93,6 +111,7 @@ def table(head, rows):
 
 def render(res):
     names = list(METRICS.values())
+    err = res["ocr_llm_total_errors"]
     systems = res["systems"]
     main_rows = [
         [LABELS[s], *(cell(systems[s][m]) for m in METRICS), f"{systems[s]['mean_latency_s']:.1f}"] for s in systems
@@ -106,6 +125,10 @@ def render(res):
     present_rows = [
         [LABELS[s], *(f"{systems[s]['correct_when_present'][f]}/{res['gold_present'][f]}" for f in FIELDS)]
         for s in systems
+    ]
+    absent = {f: res["test_receipts"] - res["gold_present"][f] for f in FIELDS}
+    absent_rows = [
+        [LABELS[s], *(f"{systems[s]['correct_when_absent'][f]}/{absent[f]}" for f in FIELDS)] for s in systems
     ]
     train_rows = [
         [str(t["train_receipts"]), t["base_model"], str(t["optimizer_updates"]), str(t["training_minutes"]),
@@ -127,6 +150,12 @@ def render(res):
         table(["Comparison", *names], scaling),
         "## Correct values on receipts where the field is present",
         table(["System", "Total", "Subtotal", "Tax"], present_rows),
+        "## Correct nulls on receipts where the field is absent",
+        table(["System", "Total", "Subtotal", "Tax"], absent_rows),
+        "## Why OCR + LLM gets totals wrong",
+        f"Of {err['wrong_totals']} wrong totals on receipts that have one, the right total was in the OCR text "
+        f"{err['right_total_was_in_ocr_text']} times, and the LLM returned the amount paid instead of the total "
+        f"{err['returned_the_amount_paid']} times.",
         "## Training",
         table(["Receipts", "Base model", "Updates", "Minutes", "Peak allocated (GiB)", "Peak reserved (GiB)"], train_rows),
         "Allocated is what the tensors needed. Reserved also counts PyTorch's cache; where it is above the "
@@ -166,12 +195,16 @@ def main():
         systems[s]["correct_when_present"] = {
             f: int(scores[s][has[f], 1 + k].sum()) for k, f in enumerate(FIELDS)
         }
+        systems[s]["correct_when_absent"] = {
+            f: int(scores[s][~has[f], 1 + k].sum()) for k, f in enumerate(FIELDS)
+        }
     res = {
         "test_receipts": len(gold),
         "bootstrap": {"resamples": RESAMPLES, "seed": SEED},
         "gold_present": {f: int(has[f].sum()) for f in FIELDS},
         "gold_items": sum(len(g["items"]) for g in gold),
         "systems": systems,
+        "ocr_llm_total_errors": ocr_llm_total_errors(gold, preds, scores),
         "scaling_800_vs_200": scaling,
         "training": {
             n: json.loads((DATA_DIR / f"training_{n}.json").read_text(encoding="utf-8")) for n in ("200", "800")
