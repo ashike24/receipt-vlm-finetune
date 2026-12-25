@@ -1,0 +1,69 @@
+{
+  "base_model": "Qwen/Qwen2-VL-2B-Instruct",
+  "method": "QLoRA (4-bit NF4)",
+  "train_receipts": 200,
+  "epochs": 1,
+  "optimizer_updates": 50,
+  "batch_size": 1,
+  "grad_accumulation": 4,
+  "learning_rate": 0.0002,
+  "lora": {
+    "r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "image_cap": "448x448 pixels (area)",
+  "seed": 42,
+  "gpu": "NVIDIA GeForce RTX 2050",
+  "training_minutes": 5.5,
+  "peak_gpu_memory_allocated_gb": 2.45,
+  "peak_gpu_memory_reserved_gb": 4.29,
+  "loss_log": [
+    {
+      "receipts": 20,
+      "loss": 0.1932
+    },
+    {
+      "receipts": 40,
+      "loss": 0.1278
+    },
+    {
+      "receipts": 60,
+      "loss": 0.1351
+    },
+    {
+      "receipts": 80,
+      "loss": 0.0803
+    },
+    {
+      "receipts": 100,
+      "loss": 0.0869
+    },
+    {
+      "receipts": 120,
+      "loss": 0.0603
+    },
+    {
+      "receipts": 140,
+      "loss": 0.0521
+    },
+    {
+      "receipts": 160,
+      "loss": 0.0851
+    },
+    {
+      "receipts": 180,
+      "loss": 0.1125
+    },
+    {
+      "receipts": 200,
+      "loss": 0.0891
+    }
+  ]
+}
