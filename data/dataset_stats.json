@@ -1,0 +1,37 @@
+{
+  "dataset": "naver-clova-ix/cord-v2",
+  "train": {
+    "receipts": 800,
+    "with_field": {
+      "total": 779,
+      "subtotal": 530,
+      "tax": 355
+    },
+    "items_total": 2086,
+    "items_median": 2,
+    "items_max": 22,
+    "target_chars_max": 1083,
+    "most_common_image_sizes": {
+      "864x1296": 265,
+      "576x864": 192,
+      "2304x4096": 81
+    }
+  },
+  "test": {
+    "receipts": 100,
+    "with_field": {
+      "total": 95,
+      "subtotal": 65,
+      "tax": 43
+    },
+    "items_total": 246,
+    "items_median": 2,
+    "items_max": 11,
+    "target_chars_max": 593,
+    "most_common_image_sizes": {
+      "864x1296": 41,
+      "576x864": 19,
+      "2304x4096": 10
+    }
+  }
+}
